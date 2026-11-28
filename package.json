@@ -1,0 +1,17 @@
+{
+  "name": "skisprung-kalender",
+  "version": "1.0.0",
+  "description": "Trägt alle Termine des Skisprung-Weltcups 2026/27 (offizieller FIS-Kalender) in Google Kalender ein.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "preview": "node index.mjs preview",
+    "sync": "node index.mjs sync",
+    "ics": "node index.mjs ics",
+    "remove": "node index.mjs remove",
+    "build-data": "node scripts/build-data.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test test/sync.test.mjs"
+  }
+}

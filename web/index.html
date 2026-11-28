@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skisprung-Kalender</title>
+  <meta name="description" content="Alle Termine des Skisprung-Weltcups 2026/27 in den Google Kalender importieren.">
+  <meta name="theme-color" content="#0b3d6b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Skispringen">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Weltcup 2026/27</p>
+    <h1>Skisprung-Kalender</h1>
+    <p id="summary" class="summary">Termine werden geladen …</p>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Kalender">
+      <fieldset class="filters">
+        <legend>Was soll in den Kalender?</legend>
+        <label class="chip"><input type="checkbox" data-filter="men"><span>Herren</span></label>
+        <label class="chip"><input type="checkbox" data-filter="women"><span>Damen</span></label>
+        <label class="chip"><input type="checkbox" data-filter="mixed"><span>Mixed</span></label>
+        <label class="chip"><input type="checkbox" data-filter="quali"><span>Qualifikationen</span></label>
+      </fieldset>
+
+      <div class="actions">
+        <button id="import" class="btn primary" type="button">In Google Kalender importieren</button>
+        <button id="refresh" class="btn" type="button">Aktualisieren</button>
+      </div>
+
+      <progress id="progress" hidden></progress>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="meta" class="meta"></p>
+    </section>
+
+    <section aria-label="Kommende Termine">
+      <h2>Kommende Termine</h2>
+      <div id="list" class="list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Daten: offizieller FIS-Kalender, stündlich abgerufen. Die Termine landen in einem eigenen Kalender
+      „Skispringen Weltcup 2026/27“; auf deine anderen Termine hat die App keinen Zugriff.</p>
+    <button id="remove" class="link" type="button" hidden>Kalender wieder entfernen</button>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

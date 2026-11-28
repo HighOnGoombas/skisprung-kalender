@@ -1,0 +1,11 @@
+{
+  "season": 2027,
+  "genders": ["men", "women", "mixed"],
+  "includeQualification": true,
+  "includeTournamentRankings": false,
+  "calendarId": null,
+  "calendarName": "Skispringen Weltcup 2026/27",
+  "competitionMinutes": 120,
+  "qualificationMinutes": 75,
+  "reminderMinutes": 30
+}
