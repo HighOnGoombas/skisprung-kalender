@@ -1,6 +1,6 @@
 import config from './config.js';
 import { filterRaces } from './events.js';
-import { resolveCalendar, syncRaces, removeAll } from './sync.js';
+import { resolveCalendar, syncRaces, removeAll, saveSelection } from './sync.js';
 import { api, getToken, login, handleRedirect, AuthError } from './google.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,13 +25,15 @@ const fmtStamp = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-di
 const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayOf = (race) => (race.allDay ? race.date : localDay(new Date(race.start)));
 
-function selectedRaces() {
-  return filterRaces(data.races, {
-    genders: ['men', 'women', 'mixed'].filter((g) => filters[g]),
-    includeQualification: filters.quali,
-    includeTournamentRankings: false,
-  });
-}
+// Mit fest eingetragenem Kalender gleicht zusätzlich eine GitHub Action stündlich ab
+const automatic = !!config.calendarId;
+
+const selection = () => ({
+  genders: ['men', 'women', 'mixed'].filter((g) => filters[g]),
+  includeQualification: filters.quali,
+  includeTournamentRankings: false,
+});
+const selectedRaces = () => filterRaces(data.races, selection());
 
 function setStatus(text, kind = '') {
   els.status.className = `status ${kind}`;
@@ -60,10 +62,11 @@ function render() {
   const imported = storage.get('ski.imported');
   els.importBtn.classList.toggle('primary', !imported);
   els.refreshBtn.classList.toggle('primary', !!imported);
-  els.removeBtn.hidden = !imported;
+  els.removeBtn.hidden = !imported || automatic;
   els.meta.textContent = [
     data.generatedAt && `FIS-Daten vom ${fmtStamp.format(new Date(data.generatedAt))} Uhr`,
-    imported && `Kalender zuletzt abgeglichen am ${fmtStamp.format(new Date(imported))} Uhr`,
+    imported && `Kalender von hier zuletzt abgeglichen am ${fmtStamp.format(new Date(imported))} Uhr`,
+    automatic && 'Automatischer Abgleich stündlich aktiv',
   ].filter(Boolean).join(' · ');
 
   const today = localDay(new Date());
@@ -120,10 +123,22 @@ async function withGoogle(action, run) {
   }
 }
 
+// Nach dem Umstieg auf den automatischen Abgleich bleibt der früher vom Handy angelegte Kalender als Duplikat übrig
+async function removeOldCalendar(calendarId) {
+  const old = calendarStore.get();
+  if (!old || old === calendarId) return;
+  if (confirm('Die Termine werden jetzt in einem neuen, automatisch gepflegten Kalender geführt. Den alten, doppelten Skisprung-Kalender löschen?')) {
+    await api('DELETE', `/calendars/${encodeURIComponent(old)}`, { allow: [403, 404] });
+  }
+  calendarStore.set(null);
+}
+
 function syncCalendar() {
   return withGoogle('sync', async () => {
     setStatus('Kalender wird abgeglichen …');
     const calendarId = await resolveCalendar(api, config, calendarStore, { create: true });
+    await removeOldCalendar(calendarId);
+    await saveSelection(api, calendarId, selection());
     const c = await syncRaces({
       api, config, races: selectedRaces(), calendarId,
       onProgress(done, total) {
@@ -172,7 +187,7 @@ async function refresh() {
   } finally {
     setBusy(false);
   }
-  if (storage.get('ski.imported')) await syncCalendar();
+  if (storage.get('ski.imported') || automatic) await syncCalendar();
 }
 
 for (const box of document.querySelectorAll('[data-filter]')) {
@@ -181,7 +196,7 @@ for (const box of document.querySelectorAll('[data-filter]')) {
     filters[box.dataset.filter] = box.checked;
     storage.set('ski.filters', filters);
     render();
-    if (storage.get('ski.imported')) setStatus('Auswahl geändert – „Aktualisieren“ übernimmt sie in den Kalender.');
+    if (storage.get('ski.imported') || automatic) setStatus('Auswahl geändert – „Aktualisieren“ übernimmt sie in den Kalender.');
   });
 }
 els.importBtn.addEventListener('click', syncCalendar);

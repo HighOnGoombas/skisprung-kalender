@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { filterRaces } from '../web/events.js';
-import { resolveCalendar, syncRaces, removeAll } from '../web/sync.js';
+import { resolveCalendar, syncRaces, removeAll, saveSelection, loadSelection } from '../web/sync.js';
 
 const config = { season: 2027, calendarId: null, calendarName: 'Test', competitionMinutes: 120, qualificationMinutes: 75, reminderMinutes: 30 };
 const all = { genders: ['men', 'women', 'mixed'], includeQualification: true, includeTournamentRankings: false };
@@ -19,7 +19,6 @@ function fakeGoogle() {
       return { status, data };
     };
     let m;
-    if (path === '/users/me/calendarList') return reply(200, { items: [...calendars].map(([id, c]) => ({ id, summary: c.summary })) });
     if (path === '/calendars' && method === 'POST') {
       const id = `cal${++n}`;
       calendars.set(id, { summary: body.summary, events: new Map() });
@@ -28,7 +27,8 @@ function fakeGoogle() {
     if ((m = path.match(/^\/calendars\/([^/]+)$/))) {
       if (!calendars.has(m[1])) return reply(404);
       if (method === 'DELETE') { calendars.delete(m[1]); return reply(204); }
-      return reply(200, { id: m[1] });
+      if (method === 'PATCH') Object.assign(calendars.get(m[1]), body);
+      return reply(200, { id: m[1], description: calendars.get(m[1]).description });
     }
     if ((m = path.match(/^\/calendars\/([^/]+)\/events(?:\/(.+))?$/))) {
       const events = calendars.get(m[1])?.events;
@@ -80,9 +80,14 @@ test('Import, erneuter Abgleich, nachgetragene Uhrzeit, Filter und Entfernen', a
   assert.equal(events.size, noQuali.length + 1);
   assert.ok(events.has('fremd'), 'fremde Termine bleiben unberührt');
 
-  // Neues Gerät: Kalender wird über den Namen wiedergefunden statt doppelt angelegt
-  assert.equal(await resolveCalendar(api, config, memoryStore(), { create: true }), calendarId);
-  assert.equal(calendars.size, 1);
+  // Die Auswahl wird im Kalender gespeichert und vom automatischen Abgleich wieder gelesen
+  assert.deepEqual(await loadSelection(api, calendarId), { exists: true, selection: null });
+  await saveSelection(api, calendarId, { genders: ['men', 'mixed'], includeQualification: false });
+  assert.deepEqual(await loadSelection(api, calendarId), { exists: true, selection: { genders: ['men', 'mixed'], includeQualification: false } });
+  assert.deepEqual(await loadSelection(api, 'gibt-es-nicht'), { exists: false, selection: null });
+
+  // Fest eingetragener Kalender (automatischer Abgleich) hat Vorrang vor dem gemerkten
+  assert.equal(await resolveCalendar(api, { ...config, calendarId: 'fest' }, store, { create: true }), 'fest');
 
   assert.deepEqual(await removeAll({ api, config, store }), { removed: 0, calendarDeleted: true });
   assert.equal(calendars.size, 0);

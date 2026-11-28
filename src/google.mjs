@@ -24,14 +24,15 @@ function openBrowser(url) {
   try { spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* Link steht in der Konsole */ }
 }
 
-async function tokenRequest(params) {
+export async function tokenRequest(params) {
   const res = await fetch(TOKEN_URL, { method: 'POST', body: new URLSearchParams(params) });
   const data = await res.json();
   if (!res.ok) throw new Error(`Google-Anmeldung fehlgeschlagen: ${data.error_description ?? data.error ?? res.status}`);
   return data;
 }
 
-function interactiveLogin(client, scope) {
+// port 0 = freier Port (Desktop-Clients); Web-Clients brauchen einen fest registrierten Port
+export function interactiveLogin(client, scope, { port = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const verifier = randomBytes(32).toString('base64url');
     const state = randomBytes(16).toString('hex');
@@ -58,7 +59,7 @@ function interactiveLogin(client, scope) {
     });
 
     server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
+    server.listen(port, '127.0.0.1', () => {
       redirectUri = `http://127.0.0.1:${server.address().port}`;
       const url = `${AUTH_URL}?${new URLSearchParams({
         client_id: client.client_id, redirect_uri: redirectUri, response_type: 'code', scope,
@@ -103,7 +104,11 @@ export async function connect(config, paths) {
     return token.access_token;
   }
 
-  // Liefert { status, data }; wirft bei allen Fehlern außer den in `allow` genannten Statuscodes.
+  return makeApi(accessToken);
+}
+
+// Liefert { status, data }; wirft bei allen Fehlern außer den in `allow` genannten Statuscodes.
+export function makeApi(accessToken) {
   return async function api(method, path, { body, query, allow = [] } = {}) {
     const url = `${API}${path}${query ? `?${new URLSearchParams(query)}` : ''}`;
     for (let attempt = 0; ; attempt++) {

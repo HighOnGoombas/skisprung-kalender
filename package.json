@@ -12,6 +12,7 @@
     "remove": "node index.mjs remove",
     "build-data": "node scripts/build-data.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test test/sync.test.mjs"
+    "test": "node --test test/sync.test.mjs",
+    "setup-auto": "node scripts/setup-auto.mjs"
   }
 }

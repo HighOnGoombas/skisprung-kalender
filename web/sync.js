@@ -20,15 +20,30 @@ export async function resolveCalendar(api, config, store, { create }) {
     if (status === 200) return saved;
   }
 
-  // Neues Gerät oder geleerter Speicher: nach einem früher angelegten Kalender suchen
-  const list = await api('GET', '/users/me/calendarList', { query: { minAccessRole: 'owner', maxResults: '250' }, allow: [403, 404] });
-  const found = list.status === 200 && list.data.items?.find((c) => c.summary === config.calendarName && !c.deleted);
-  if (found) { await store.set(found.id); return found.id; }
-
   if (!create) return null;
   const { data } = await api('POST', '/calendars', { body: { summary: config.calendarName, timeZone: 'Europe/Berlin' } });
   await store.set(data.id);
   return data.id;
+}
+
+// Die Auswahl (Herren/Damen/Mixed/Qualifikationen) steht in der Kalenderbeschreibung,
+// damit Handy-App und automatischer Abgleich dieselbe verwenden.
+const SELECTION_KEYS = ['men', 'women', 'mixed', 'quali'];
+
+export async function saveSelection(api, calendarId, selection) {
+  const keys = [...selection.genders, ...(selection.includeQualification ? ['quali'] : [])];
+  const description = `Automatisch gepflegt von der App „Skisprung-Kalender“.\nAuswahl: ${keys.join(', ')}`;
+  await api('PATCH', `/calendars/${enc(calendarId)}`, { body: { description } });
+}
+
+// Liefert { exists, selection }; selection ist null, wenn noch keine gespeichert wurde.
+export async function loadSelection(api, calendarId) {
+  const { status, data } = await api('GET', `/calendars/${enc(calendarId)}`, { allow: [403, 404] });
+  if (status !== 200) return { exists: false, selection: null };
+  const m = data.description?.match(/Auswahl: (.*)/);
+  if (!m) return { exists: true, selection: null };
+  const keys = m[1].split(',').map((k) => k.trim()).filter((k) => SELECTION_KEYS.includes(k));
+  return { exists: true, selection: { genders: keys.filter((k) => k !== 'quali'), includeQualification: keys.includes('quali') } };
 }
 
 export async function listOwnEvents(api, config, calendarId) {

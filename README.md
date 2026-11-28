@@ -42,6 +42,23 @@ Die Client-ID ist kein Geheimnis und darf im öffentlichen Repository stehen. Di
 Berechtigung für selbst angelegte Kalender an und kann andere Termine weder lesen noch ändern. Die Anmeldung
 gilt jeweils eine Stunde; danach fragt Google beim nächsten Abgleich kurz erneut nach dem Konto.
 
+### Automatischer Abgleich (ohne Tippen)
+
+Auf Wunsch gleicht die GitHub Action den Kalender stündlich selbst ab. Einmalige Einrichtung am PC:
+
+1. In der Google Cloud Console beim OAuth-Client zusätzlich die Weiterleitungs-URI `http://127.0.0.1:8123` eintragen.
+2. Unter „Zielgruppe“ die App auf **In Produktion** stellen (im Testmodus läuft der Dauerzugang nach 7 Tagen ab).
+3. Die JSON-Datei des OAuth-Clients herunterladen und als `credentials.json` in diesen Ordner legen.
+4. `npm run setup-auto` ausführen und im Browser bei Google anmelden.
+5. Die geänderte `web/config.js` committen und pushen.
+
+Das Skript legt den Kalender an, trägt seine ID in `web/config.js` ein (Handy-App und Automatik nutzen damit
+denselben Kalender) und hinterlegt den Zugang als GitHub-Secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` und
+`GOOGLE_REFRESH_TOKEN`. Die Auswahl (Herren, Damen, Mixed, Qualifikationen) steht in der Beschreibung des
+Kalenders; wer sie in der Handy-App ändert und „Aktualisieren“ tippt, ändert sie auch für die Automatik.
+
+Schlägt der Abgleich fehl, meldet GitHub das per E-Mail. Abschalten: die drei Secrets im Repository löschen.
+
 ### Lokal ausprobieren
 
 ```
