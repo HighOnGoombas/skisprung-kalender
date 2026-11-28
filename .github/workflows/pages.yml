@@ -42,6 +42,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
+      # Das hochgeladene Paket ist nicht immer sofort abrufbar; ohne Pause scheitert das Deployment gelegentlich.
+      - run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v5
 
